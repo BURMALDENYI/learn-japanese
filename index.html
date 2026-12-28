@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Японский с нуля</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f9fc;--card:#fff;--tx:#182235;--mut:#5d6a80;--ac:#264f9e;--line:#d5ddea;--ok:#1d7a46;--no:#b32d3a}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--card:#1b2436;--tx:#e8edf6;--mut:#9fadc4;--ac:#8fb2f5;--line:#34415a;--ok:#62cf92;--no:#ff8b94}}
+body{margin:0 auto;max-width:560px;padding:16px;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+button{cursor:pointer}.main{border-color:var(--ac);color:var(--ac);font-weight:600}
+input{width:100%;box-sizing:border-box;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.opts{display:grid;gap:8px}
+.big{font-size:44px;text-align:center;margin:20px 0;font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+.lesson{border-bottom:1px solid var(--line);padding:10px 0}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.no{color:var(--no)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Формат: "японское|чтение каной|перевод"; для каны "знак|ромадзи"
+const kana=(title,s)=>({title,type:'kana',items:s.split(' ').map(x=>{const[j,r]=x.split(':');return{j,r}})});
+const words=(title,s,note)=>({title,type:'word',note,items:s.split(';').map(x=>{const[j,k,m]=x.split('|');return{j,k:k||j,m}})});
+const gram=(title,note,s)=>({title,type:'gram',note,items:s.split(';').map(x=>{const[m,t]=x.split('|');return{m,t:t.split(' '),j:t.replace(/ /g,'')}})});
+
+const L=[
+kana('Хирагана: гласные и K','あ:a い:i う:u え:e お:o か:ka き:ki く:ku け:ke こ:ko'),
+kana('Хирагана: S и T','さ:sa し:shi す:su せ:se そ:so た:ta ち:chi つ:tsu て:te と:to'),
+kana('Хирагана: N и H','な:na に:ni ぬ:nu ね:ne の:no は:ha ひ:hi ふ:fu へ:he ほ:ho'),
+kana('Хирагана: M, Y, R, W','ま:ma み:mi む:mu め:me も:mo や:ya ゆ:yu よ:yo ら:ra り:ri る:ru れ:re ろ:ro わ:wa を:wo ん:n'),
+kana('Хирагана: звонкие','が:ga ぎ:gi ぐ:gu げ:ge ご:go ざ:za じ:ji ず:zu ぜ:ze ぞ:zo だ:da で:de ど:do ば:ba び:bi ぶ:bu べ:be ぼ:bo ぱ:pa ぴ:pi ぷ:pu ぺ:pe ぽ:po'),
+kana('Хирагана: слитные слоги','きゃ:kya きゅ:kyu きょ:kyo しゃ:sha しゅ:shu しょ:sho ちゃ:cha ちゅ:chu ちょ:cho にゃ:nya ひゃ:hya みゅ:myu りょ:ryo じゃ:ja じゅ:ju じょ:jo ぎゃ:gya びょ:byo'),
+kana('Катакана: A, K, S, T','ア:a イ:i ウ:u エ:e オ:o カ:ka キ:ki ク:ku ケ:ke コ:ko サ:sa シ:shi ス:su セ:se ソ:so タ:ta チ:chi ツ:tsu テ:te ト:to'),
+kana('Катакана: N, H, M','ナ:na ニ:ni ヌ:nu ネ:ne ノ:no ハ:ha ヒ:hi フ:fu ヘ:he ホ:ho マ:ma ミ:mi ム:mu メ:me モ:mo'),
+kana('Катакана: Y, R, W','ヤ:ya ユ:yu ヨ:yo ラ:ra リ:ri ル:ru レ:re ロ:ro ワ:wa ヲ:wo ン:n'),
+kana('Катакана: звонкие','ガ:ga ギ:gi グ:gu ゲ:ge ゴ:go ザ:za ジ:ji ズ:zu ゼ:ze ゾ:zo ダ:da デ:de ド:do バ:ba ビ:bi ブ:bu ベ:be ボ:bo パ:pa ピ:pi プ:pu ペ:pe ポ:po'),
+words('Приветствия','おはよう||доброе утро;こんにちは||добрый день;こんばんは||добрый вечер;ありがとう||спасибо;すみません||извините;はい||да;いいえ||нет;さようなら||до свидания'),
+words('Люди и местоимения','わたし||я;あなた||вы, ты;ひと||человек;せんせい||учитель;がくせい||студент;ともだち||друг;かぞく||семья;こども||ребёнок'),
+words('Вещи и места','ほん||книга;みず||вода;いえ||дом;がっこう||школа;えき||станция;くるま||машина;でんわ||телефон;みせ||магазин'),
+words('Глаголы','たべます||есть;のみます||пить;いきます||идти, ехать;きます||приходить;みます||смотреть;ききます||слушать;よみます||читать;かきます||писать;かいます||покупать;ねます||спать'),
+words('Прилагательные','おおきい||большой;ちいさい||маленький;あたらしい||новый;ふるい||старый;たかい||высокий, дорогой;やすい||дешёвый;いい||хороший;あつい||жаркий;さむい||холодный;おいしい||вкусный'),
+words('Кандзи: числа','一|いち|один;二|に|два;三|さん|три;四|よん|четыре;五|ご|пять;六|ろく|шесть;七|なな|семь;八|はち|восемь;九|きゅう|девять;十|じゅう|десять'),
+words('Кандзи: дни и природа','日|ひ|день, солнце;月|つき|луна, месяц;火|ひ|огонь;水|みず|вода;木|き|дерево;金|かね|деньги, золото;土|つち|земля;山|やま|гора;川|かわ|река;人|ひと|человек'),
+gram('Грамматика: A は B です','は (читается wa) выделяет тему, です — «есть, является». わたしは がくせいです — я студент. Вопрос: добавьте か в конец.','Я студент|わたし は がくせい です;Это книга|これ は ほん です;Вы учитель?|あなた は せんせい です か;Я не студент|わたし は がくせい じゃ ありません'),
+gram('Грамматика: を, に, で','を — объект действия, に — куда или во сколько, で — место действия или средство. Глагол стоит в конце.','Я пью воду|わたし は みず を のみます;Иду в школу|がっこう に いきます;Читаю книгу дома|いえ で ほん を よみます;Еду на машине|くるま で いきます;Встаю в семь часов|しちじ に おきます'),
+gram('Грамматика: прошлое и просьбы','ます → ました (прошедшее), ません (отрицание). ください — «дайте, пожалуйста»; て-форма + ください — просьба сделать.','Я ел суши|すし を たべました;Я не смотрю телевизор|テレビ を みません;Воду, пожалуйста|みず を ください;Посмотрите, пожалуйста|みて ください')
+];
+
+// состояние
+let S={srs:{},done:{}};
+try{S=JSON.parse(localStorage.jp)||S}catch(e){}
+const save=()=>{try{localStorage.jp=JSON.stringify(S)}catch(e){}};
+const DAY=864e5,GAP=[0,1,3,7,16,35];
+const ALL=L.flatMap((l,i)=>l.items.map((it,n)=>Object.assign(it,{id:i+':'+n,type:l.type,l:i})));
+const map={};ALL.filter(x=>x.type=='kana').forEach(x=>map[x.j]=x.r);
+
+function romaji(s){let o='',dbl=false;for(let i=0;i<s.length;i++){
+ if(s[i]=='っ'){dbl=true;continue}
+ let r=map[s.substr(i,2)];if(r)i++;else r=map[s[i]]||s[i];
+ if(dbl){r=r[0]+r;dbl=false}o+=r}return o}
+const norm=s=>s.toLowerCase().replace(/[^a-z]/g,'').replace(/shi/g,'si').replace(/chi/g,'ti').replace(/tsu/g,'tu').replace(/fu/g,'hu').replace(/sh/g,'sy').replace(/ch/g,'ty').replace(/j([auo])/g,'zy$1').replace(/ji/g,'zi').replace(/wo/g,'o');
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const app=document.getElementById('app');
+function el(tag,text,cls,click){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;if(click)e.onclick=click;app.append(e);return e}
+const btn=(t,f,c,box)=>{const b=el('button',t,c,f);if(box)box.append(b);return b};
+function say(t){if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}
+const due=()=>ALL.filter(x=>S.srs[x.id]&&S.srs[x.id].t<=Date.now());
+
+function home(){app.innerHTML='';
+ el('h1','Японский с нуля');
+ el('p','По одному уроку в день и сначала повторение. Знакомое пропускайте через проверку.','mut');
+ const d=due();if(d.length)btn(`Повторить (${d.length})`,()=>session(shuffle(d).slice(0,30)),'main');
+ L.forEach((l,i)=>{const c=el('div','','lesson');c.append(el('b',(S.done[i]?'✓ ':'')+l.title));
+  const r=el('div','','row');c.append(r);
+  btn('Учить',()=>intro(i,0),'main',r);
+  btn('Знаю, проверить',()=>session(shuffle(l.items),i,true),'',r);
+  btn('Пропустить',()=>{S.done[i]=S.done[i]?0:1;save();home()},'',r)});
+ btn('Сбросить прогресс',function(){if(this.dataset.y){S={srs:{},done:{}};save();home()}else{this.dataset.y=1;this.textContent='Нажмите ещё раз, чтобы стереть всё'}})}
+
+// знакомство: порциями по 5, затем сразу практика
+function intro(i,from){app.innerHTML='';const l=L[i],part=l.items.slice(from,from+5);
+ el('h2',l.title);if(l.note)el('p',l.note);
+ part.forEach(x=>{const b=el('button','',"lesson",()=>say(x.j));b.style.display='block';b.style.width='100%';
+  b.textContent=l.type=='kana'?`${x.j}  —  ${x.r}`:l.type=='word'?`${x.j} (${romaji(x.k)})  —  ${x.m}`:`${x.t.join(' ')}  —  ${x.m}`});
+ el('p','Нажмите на строку, чтобы услышать. Произнесите вслух.','mut');
+ const r=el('div','','row');
+ btn('Практика',()=>session(part,i,false,from+5),'main',r);btn('Назад',home,'',r)}
+
+function session(items,lesson,test,next){
+ let q=items.map(x=>({x,step:0})),total=q.length,first=0,seen={};
+ ask();
+ function ask(){app.innerHTML='';
+  if(!q.length)return finish();
+  const c=q[0],x=c.x,box=(S.srs[x.id]||{}).b||0;
+  btn('Выйти',home);el('p','Осталось: '+q.length,'mut');
+  if(x.type=='gram')return build(c);
+  // этапы: узнать (выбор) → вспомнить самому (ввод)
+  const typing=test||c.step>0||box>1;
+  if(typing){
+   el('div',x.j,'big');el('p',x.type=='kana'?'Напишите чтение латиницей':'Напишите чтение латиницей и вспомните перевод');
+   const inp=el('input');inp.autocapitalize='off';inp.autocomplete='off';inp.focus();
+   const go=()=>{const v=norm(inp.value);if(!v)return;answer(c,v==norm(romaji(x.k||x.j))||(x.r&&v==norm(x.r))||v==norm(romaji(x.j)))};
+   inp.onkeydown=e=>{if(e.key=='Enter')go()};btn('Ответить',go,'main');btn('Не помню',()=>answer(c,false))
+  }else{
+   el('div',x.j,'big');btn('🔊 Слушать',()=>say(x.j));
+   const val=y=>y.m||y.r;
+   const others=shuffle([...new Set(ALL.filter(y=>y.type==x.type&&val(y)!=val(x)).filter(y=>x.type!='kana'||y.l==x.l).map(val))]).slice(0,3);
+   const o=el('div','','opts');shuffle([val(x),...others]).forEach(v=>btn(v,()=>answer(c,v==val(x)),'',o))
+  }}
+ function build(c){const x=c.x;let got=[];el('p','Соберите по-японски: '+x.m);
+  const out=el('div','…','big');out.style.fontSize='24px';const o=el('div','','row');
+  shuffle(x.t).forEach(w=>{const b=btn(w,()=>{got.push(w);b.disabled=true;b.style.opacity=.3;out.textContent=got.join(' ');if(got.length==x.t.length)answer(c,got.join('')==x.j)},'',o)});
+  btn('Заново',ask);btn('Не помню',()=>answer(c,false))}
+ function answer(c,ok){const x=c.x;q.shift();say(x.j);
+  if(!seen[x.id]){seen[x.id]=1;if(ok)first++;
+   const b=(S.srs[x.id]||{}).b||0,n=ok?Math.min(b+1,5):0;
+   S.srs[x.id]={b:n,t:Date.now()+GAP[n]*DAY};save()}
+  if(!test){if(!ok){c.step=0;q.splice(Math.min(3,q.length),0,c)}else if(c.step==0&&x.type!='gram'){c.step=1;q.push(c)}}
+  app.innerHTML='';
+  el('h2',ok?'Верно':'Пока нет',ok?'ok':'no');
+  el('div',x.t?x.t.join(' '):x.j,'big').style.fontSize='28px';
+  el('p',[x.r||romaji(x.k||x.t.join('')),x.m].filter(Boolean).join(' — '));
+  btn('Дальше',ask,'main').focus()}
+ function finish(){const score=Math.round(first/total*100);
+  el('h2',`С первой попытки: ${score}%`);
+  const all=lesson!=null&&(test||next>=L[lesson].items.length);
+  if(all&&(!test||score>=90)){S.done[lesson]=1;save();el('p','Урок засчитан. Повторения придут по расписанию.')}
+  if(test&&score<90)el('p','Для зачёта нужно 90%. Пройдите урок обычным способом.');
+  if(!test&&lesson!=null&&!all)btn('Следующая порция',()=>intro(lesson,next),'main');
+  btn('К урокам',home)}
+}
+home();
+</script>
+</body>
+</html>
